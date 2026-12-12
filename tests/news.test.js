@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const { parseFeedXml } = require('../src/rssParser');
 const { parseGithubTrendingHtml, buildFallbackGithubTrending } = require('../src/githubTrending');
 const { NewsService, getEditionDate } = require('../src/newsService');
-const { createAppServer } = require('../src/localServer');
+const { createAppServer } = require('../server');
 
 test('parseFeedXml parses RSS 2.0 items, decodes entities, extracts images, and rejects unsafe URLs', () => {
   const sampleRss = `<?xml version="1.0" encoding="UTF-8"?>
@@ -223,4 +223,20 @@ test('parseGithubTrendingHtml parses trending repo rows and fallback returns 25 
   assert.equal(fallback.length, 25);
   assert.equal(fallback[0].rank, 1);
   assert.equal(fallback[24].rank, 25);
+});
+
+test('server.js default export is a callable Node (req, res) handler for Vercel', async () => {
+  const serverHandler = require('../server');
+  assert.equal(typeof serverHandler, 'function');
+
+  let statusCode = 0;
+  let body = '';
+  const mockRes = {
+    writeHead(code) { statusCode = code; },
+    end(chunk) { body = chunk ? chunk.toString() : ''; }
+  };
+
+  await serverHandler({ method: 'GET', url: '/', headers: { host: 'localhost' } }, mockRes);
+  assert.equal(statusCode, 200);
+  assert.match(body, /The Daily Meridian/);
 });

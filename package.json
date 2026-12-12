@@ -2,9 +2,11 @@
   "name": "daily-meridian-news",
   "version": "1.0.0",
   "description": "Professional daily-updating news portal covering Main Headlines, Ethiopian News, Sports, Tech, and Health.",
+  "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "dev": "node src/localServer.js",
+    "start": "node server.js",
+    "dev": "node server.js",
     "update": "node scripts/update-news.js",
     "test": "node --test tests/news.test.js"
   },
