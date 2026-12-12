@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.md text eol=lf linguist-detectable=true
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
