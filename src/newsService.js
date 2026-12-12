@@ -124,8 +124,12 @@ class NewsService {
   }
 
   async saveToDisk(state) {
-    await fs.mkdir(path.dirname(this.cacheFile), { recursive: true });
-    await fs.writeFile(this.cacheFile, JSON.stringify(state, null, 2), 'utf8');
+    try {
+      await fs.mkdir(path.dirname(this.cacheFile), { recursive: true });
+      await fs.writeFile(this.cacheFile, JSON.stringify(state, null, 2), 'utf8');
+    } catch (err) {
+      console.warn('[NewsService] Cache write skipped:', err.message);
+    }
   }
 
   async fetchSingleSource(category, source) {

@@ -1,10 +1,10 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { PORT } = require('./src/config');
-const { NewsService } = require('./src/newsService');
+const { PORT } = require('./config');
+const { NewsService } = require('./newsService');
 
-const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -48,7 +48,6 @@ async function serveStaticFile(res, urlPath) {
     });
     res.end(content);
   } catch {
-    // SPA fallback for client routes
     try {
       const indexHtml = await fs.readFile(path.join(PUBLIC_DIR, 'index.html'));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -75,7 +74,6 @@ function createAppServer(newsService) {
     }
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/news') {
-      // Automatically trigger daily refresh if the date rolled over while running
       if (newsService.needsRefresh()) {
         await newsService.refreshAll({ reason: 'auto-daily-rollover' });
       }

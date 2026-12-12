@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const { parseFeedXml } = require('../src/rssParser');
 const { parseGithubTrendingHtml, buildFallbackGithubTrending } = require('../src/githubTrending');
 const { NewsService, getEditionDate } = require('../src/newsService');
-const { createAppServer } = require('../server');
+const { createAppServer } = require('../src/localServer');
 
 test('parseFeedXml parses RSS 2.0 items, decodes entities, extracts images, and rejects unsafe URLs', () => {
   const sampleRss = `<?xml version="1.0" encoding="UTF-8"?>
