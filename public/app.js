@@ -4,7 +4,6 @@
 
   const CATEGORY_ACCENTS = {
     main: '#b91c1c',
-    ethiopia: '#15803d',
     sports: '#1d4ed8',
     tech: '#6d28d9',
     health: '#0f766e',
@@ -13,7 +12,6 @@
 
   const CATEGORY_LABELS = {
     main: 'Main',
-    ethiopia: 'Ethiopian News',
     sports: 'Sports',
     tech: 'Tech',
     health: 'Health',
@@ -34,6 +32,7 @@
   const state = {
     edition: null,
     activeCategory: 'main',
+    activeTechPartition: 'all',
     activeGithubLang: 'All',
     searchQuery: '',
     savedArticles: loadSavedArticles(),
@@ -127,7 +126,7 @@
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-      timeZone: timeZone || 'Africa/Addis_Ababa'
+      timeZone: timeZone || 'UTC'
     }).format(parsed);
   }
 
@@ -161,7 +160,6 @@
     const cat = article.originCategory || article.category || 'main';
     const palettes = {
       main: ['#7f1d1d', '#dc2626', '#fca5a5'],
-      ethiopia: ['#14532d', '#16a34a', '#fde047'],
       sports: ['#1e3a8a', '#2563eb', '#93c5fd'],
       tech: ['#4c1d95', '#7c3aed', '#c4b5fd'],
       health: ['#134e4a', '#0d9488', '#99f6e4']
@@ -250,7 +248,7 @@
 
   function renderTicker() {
     const allCats = state.edition?.categories || {};
-    const items = ['main', 'ethiopia', 'sports', 'tech', 'health']
+    const items = ['main', 'sports', 'tech', 'health']
       .flatMap((catId) => (allCats[catId] || []).slice(0, 2));
 
     if (items.length === 0) return;
@@ -272,12 +270,18 @@
   function renderCard(article) {
     const cat = article.originCategory || article.category;
     const saved = isSaved(article.id);
+    const partBadge = article.techPartitionLabel
+      ? `<span class="partition-badge">${escapeHtml(article.techPartitionLabel)}</span>`
+      : '';
     return `
       <article class="news-card" data-article-id="${escapeHtml(article.id)}">
         <div class="card-media">${renderMedia(article)}</div>
         <div class="card-body">
           <div class="kicker-row">
-            <span class="category-tag" data-cat="${escapeHtml(cat)}">${escapeHtml(CATEGORY_LABELS[cat] || cat)}</span>
+            <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap">
+              <span class="category-tag" data-cat="${escapeHtml(cat)}">${escapeHtml(CATEGORY_LABELS[cat] || cat)}</span>
+              ${partBadge}
+            </div>
             <span class="source-pill">${escapeHtml(article.source)}</span>
           </div>
           <h3 class="card-title">${escapeHtml(article.title)}</h3>
@@ -366,7 +370,7 @@
       </section>
     ` : '';
 
-    const spotlightSections = ['ethiopia', 'sports', 'tech', 'health'].map((catId) => {
+    const spotlightSections = ['sports', 'tech', 'health'].map((catId) => {
       const catInfo = state.edition.meta.categories.find((c) => c.id === catId);
       const articles = (categoriesMap[catId] || []).slice(0, 3);
       if (!articles.length || !catInfo) return '';
@@ -474,6 +478,81 @@
     return `${banner}<div class="github-grid">${filtered.map(renderRepoCard).join('')}</div>`;
   }
 
+  function renderTechPage() {
+    const catInfo = state.edition.meta.categories.find((c) => c.id === 'tech');
+    const partitions = state.edition.meta.techPartitions || [];
+    const techMap = state.edition.techPartitions || {};
+    const allTech = state.edition.categories.tech || [];
+    const liveCount = allTech.filter((a) => a.isLive).length;
+
+    const filterPills = `
+      <div class="github-filter-bar" role="group" aria-label="Filter Tech by topic">
+        <button type="button" class="lang-filter-btn ${state.activeTechPartition === 'all' ? 'active' : ''}" data-tech-part="all">
+          All Tech (${allTech.length})
+        </button>
+        ${partitions.map((part) => {
+          const count = (techMap[part.id] || []).length;
+          return `
+            <button type="button" class="lang-filter-btn ${state.activeTechPartition === part.id ? 'active' : ''}" data-tech-part="${escapeHtml(part.id)}">
+              ${escapeHtml(part.label)} (${count})
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const banner = `
+      <section class="category-banner" style="--cat-accent:#6d28d9">
+        <div>
+          <h1>${escapeHtml(catInfo?.headline || 'Technology, AI & Cybersecurity')}</h1>
+          <p>${escapeHtml(catInfo?.description || '')}</p>
+        </div>
+        <div class="banner-stats">
+          <span class="stat-chip">15 Stories per Partition</span>
+          <span class="stat-chip">${liveCount > 0 ? `${liveCount} Live Wire` : 'Curated Daily Edition'}</span>
+        </div>
+      </section>
+      ${filterPills}
+    `;
+
+    if (state.activeTechPartition !== 'all') {
+      const partInfo = partitions.find((p) => p.id === state.activeTechPartition);
+      const articles = techMap[state.activeTechPartition] || [];
+      return `
+        ${banner}
+        <div class="section-header" style="border-bottom-color:#6d28d9">
+          <div>
+            <h2>${escapeHtml(partInfo?.label || state.activeTechPartition)}</h2>
+            <p class="section-desc">Showing all ${articles.length} stories in this Tech partition</p>
+          </div>
+          <button type="button" class="view-all-btn" data-tech-part="all">Show All Partitions</button>
+        </div>
+        <div class="cards-grid">${articles.map(renderCard).join('')}</div>
+      `;
+    }
+
+    const partitionedSections = partitions.map((part) => {
+      const articles = techMap[part.id] || [];
+      if (!articles.length) return '';
+      return `
+        <section>
+          <div class="section-header" style="border-bottom-color:#6d28d9">
+            <div>
+              <h2>${escapeHtml(part.label)}</h2>
+              <p class="section-desc">Top dispatches from today's ${articles.length}-story ${escapeHtml(part.label)} briefing</p>
+            </div>
+            <button type="button" class="view-all-btn" data-tech-part="${escapeHtml(part.id)}">View all ${articles.length} &rarr;</button>
+          </div>
+          <div class="cards-grid">
+            ${articles.slice(0, 6).map(renderCard).join('')}
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    return `${banner}${partitionedSections}`;
+  }
+
   function renderCategoryPage(catId) {
     const catInfo = state.edition.meta.categories.find((c) => c.id === catId);
     const articles = state.edition.categories[catId] || [];
@@ -543,6 +622,8 @@
       els.newsContainer.innerHTML = renderSearchView(state.searchQuery.trim());
     } else if (state.activeCategory === 'main') {
       els.newsContainer.innerHTML = renderMainFrontPage();
+    } else if (state.activeCategory === 'tech') {
+      els.newsContainer.innerHTML = renderTechPage();
     } else if (state.activeCategory === 'github') {
       els.newsContainer.innerHTML = renderGithubTrendingPage();
     } else {
@@ -751,6 +832,14 @@
       if (ghLangTarget) {
         state.activeGithubLang = ghLangTarget.dataset.ghLang;
         renderActiveView();
+        return;
+      }
+
+      const techPartTarget = e.target.closest('[data-tech-part]');
+      if (techPartTarget) {
+        state.activeTechPartition = techPartTarget.dataset.techPart;
+        renderActiveView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
 

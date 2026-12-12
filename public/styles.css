@@ -537,11 +537,26 @@ button {
   background: var(--accent);
 }
 
-.category-tag[data-cat="ethiopia"] { background: var(--accent-ethiopia); }
 .category-tag[data-cat="sports"] { background: var(--accent-sports); }
 .category-tag[data-cat="tech"] { background: var(--accent-tech); }
 .category-tag[data-cat="health"] { background: var(--accent-health); }
 .category-tag[data-cat="main"] { background: var(--accent-main); }
+
+.partition-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(109, 40, 217, 0.12);
+  color: #6d28d9;
+}
+
+[data-theme="dark"] .partition-badge {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
+}
 
 .hero-title {
   margin: 0;

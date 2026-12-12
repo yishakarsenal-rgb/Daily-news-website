@@ -4,7 +4,7 @@
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0f172a)
 ![Deploy](https://img.shields.io/badge/Deploy-Vercel%20Ready-000000?logo=vercel&logoColor=white)
 
-A full-stack, **daily-updating news & developer trends portal** featuring **Main (Top Stories)**, **Ethiopian News**, **Sports**, **Tech**, **Health**, and **Daily Trending Top 25 GitHub Repositories** — built with zero external npm dependencies.
+A full-stack, **daily-updating news & developer trends portal** featuring **Main (Top Stories)**, **Sports**, **Tech** (partitioned into **Hacking & Cybersecurity**, **New AI Models**, **Software & Cloud**, and **Hardware & Startups**), **Health**, and **Daily Trending Top 25 GitHub Repositories** — built with zero external npm dependencies.
 
 ---
 
@@ -12,11 +12,10 @@ A full-stack, **daily-updating news & developer trends portal** featuring **Main
 
 | Section | Coverage |
 | :--- | :--- |
-| **Main** | Front-page lead story, chronological Daily Wire, and cross-category spotlights |
-| **Ethiopian News** | National reporting, Addis Ababa infrastructure, economy, and Horn of Africa feeds |
-| **Sports** | Athletics, Ethiopian Premier League, global football, and major tournaments |
-| **Tech** | Artificial intelligence, software engineering, fintech, and cybersecurity |
-| **Health** | Public health, medical breakthroughs, nutrition, and wellness |
+| **Main** | 15 front-page stories, chronological Daily Wire, and cross-category spotlights |
+| **Sports** | 15 stories covering global football, athletics, basketball, and tournaments |
+| **Tech** | 60 stories partitioned into **Hacking & Cybersecurity (15)**, **New AI Models (15)**, **Software & Cloud (15)**, and **Hardware & Startups (15)** |
+| **Health** | 15 stories on public health, clinical breakthroughs, nutrition, and wellness |
 | **GitHub Top 25** | Daily trending Top 25 repositories with language filters, stars, forks, and daily star gains |
 
 ---

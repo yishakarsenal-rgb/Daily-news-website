@@ -69,33 +69,45 @@ test('parseFeedXml applies keywordFilter for regional Ethiopian news filtering',
   assert.equal(articles[0].title, 'Addis Ababa hosts African tech summit');
 });
 
-test('NewsService refreshes all 5 categories, blends Main, and detects daily date rollover', async () => {
+test('NewsService refreshes all categories with 15 articles each, 15 per Tech partition, and detects rollover', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'meridian-news-test-'));
   const cacheFile = path.join(tmpDir, 'cache.json');
 
-  const mockFetch = async () => ({
-    ok: true,
-    text: async () => `
-      <rss version="2.0"><channel>
-        <item>
-          <title>Ethiopia Tech &amp; Health Summit</title>
-          <link>https://example.com/story-${Math.random()}</link>
-          <description>Daily live dispatch from Addis Ababa.</description>
-          <pubDate>${new Date().toUTCString()}</pubDate>
-        </item>
-      </channel></rss>
-    `
-  });
+  let seq = 0;
+  const mockFetch = async () => {
+    const id = ++seq;
+    return {
+      ok: true,
+      text: async () => `
+        <rss version="2.0"><channel>
+          <item>
+            <title>Global Tech &amp; Health Dispatch #${id}</title>
+            <link>https://example.com/story-${id}</link>
+            <description>Daily live dispatch.</description>
+            <pubDate>${new Date().toUTCString()}</pubDate>
+          </item>
+        </channel></rss>
+      `
+    };
+  };
 
   const service = new NewsService({ cacheFile, fetchImpl: mockFetch });
   const state = await service.init();
 
   assert.equal(state.editionDate, getEditionDate(new Date(), service.timeZone));
   assert.equal(state.mode, 'live-hybrid');
-  for (const cat of ['main', 'ethiopia', 'sports', 'tech', 'health']) {
+  assert.equal(state.categories.ethiopia, undefined);
+
+  for (const cat of ['main', 'sports', 'health']) {
     assert.ok(Array.isArray(state.categories[cat]));
-    assert.ok(state.categories[cat].length >= 4, `Expected >=4 articles for ${cat}`);
+    assert.equal(state.categories[cat].length, 15, `Expected 15 articles for ${cat}`);
   }
+
+  for (const part of ['hacking', 'ai', 'software', 'hardware']) {
+    assert.ok(Array.isArray(state.techPartitions[part]));
+    assert.equal(state.techPartitions[part].length, 15, `Expected 15 articles for tech partition ${part}`);
+  }
+  assert.equal(state.categories.tech.length, 60);
 
   // Simulate previous day's edition to verify automatic daily rollover trigger
   service.state.editionDate = '2020-01-01';
@@ -128,11 +140,12 @@ test('HTTP server serves /api/health, /api/news, /api/refresh, and static fronte
     assert.equal(healthJson.status, 'ok');
     assert.equal(healthJson.mode, 'curated-fallback');
 
-    const newsRes = await fetch(`${baseUrl}/api/news?category=ethiopia`);
+    const newsRes = await fetch(`${baseUrl}/api/news?category=sports`);
     assert.equal(newsRes.status, 200);
     const newsJson = await newsRes.json();
-    assert.ok(newsJson.articles.length >= 4);
-    assert.equal(newsJson.meta.categories.length, 6);
+    assert.equal(newsJson.articles.length, 15);
+    assert.equal(newsJson.meta.categories.length, 5);
+    assert.equal(newsJson.meta.techPartitions.length, 4);
     assert.equal(newsJson.githubTrending.length, 25);
 
     const refreshRes = await fetch(`${baseUrl}/api/refresh`, { method: 'POST' });
