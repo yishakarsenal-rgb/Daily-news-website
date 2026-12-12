@@ -37,7 +37,7 @@ A full-stack, **daily-updating news & developer trends portal** featuring **Main
 
 ```powershell
 # Start the server and daily auto-updater
-npm start
+npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.
@@ -46,7 +46,7 @@ Open `http://localhost:3000` in your browser.
 
 | Command | Description |
 | :--- | :--- |
-| `npm start` | Start the local HTTP server (`http://localhost:3000`) with daily auto-refresh |
+| `npm run dev` | Start the local HTTP server (`http://localhost:3000`) with daily auto-refresh |
 | `npm run update` | Run a standalone daily refresh via CLI (great for Task Scheduler / cron) |
 | `npm test` | Run all automated unit and integration tests (`node --test`) |
 

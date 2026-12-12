@@ -6,13 +6,18 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const service = await getNewsService();
-  const data = service.getEdition();
-  res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json({
-    status: 'ok',
-    editionDate: data.meta.editionDate,
-    updatedAt: data.meta.updatedAt,
-    mode: data.meta.mode
-  });
+  try {
+    const service = await getNewsService();
+    const data = service.getEdition();
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      status: 'ok',
+      editionDate: data.meta.editionDate,
+      updatedAt: data.meta.updatedAt,
+      mode: data.meta.mode
+    });
+  } catch (err) {
+    console.error('[api/health] Error:', err);
+    res.status(500).json({ status: 'error', message: err.message || 'Internal error' });
+  }
 };
