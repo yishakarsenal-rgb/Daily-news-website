@@ -1,6 +1,6 @@
 /**
  * Curated daily baseline edition with 15 articles per main category
- * (main, sports, health) and 15 articles per Tech partition
+ * (main, sports) and 15 articles per Tech partition
  * (hacking, ai, software, hardware).
  */
 function buildCategorySet(now, category, entries, extraProps = {}) {
@@ -57,24 +57,6 @@ function buildFallbackArticles(now = new Date()) {
     ['Golf Major Championship Course Setup Tests Iron Trajectory Control', 'Firm greens and coastal crosswinds reward conservative target golf.', 'Meridian Golf', 'T. Woodsley', ['Golf', 'Majors']],
     ['Youth Football Academies Integrate Cognitive Decision-Speed Drills', 'Video-wall scanning exercises sharpen midfielder awareness before first-team promotion.', 'Meridian Youth', 'D. Costa', ['Academy', 'Football']],
     ['Olympic Track & Field Federation Finalizes Mixed-Relay Qualification Calendar', 'New seeding windows give sprinters clearer paths to summer championships.', 'Meridian Athletics', 'J. Baptiste', ['Olympics', 'Track']]
-  ]);
-
-  const health = buildCategorySet(now, 'health', [
-    ['Large Cohort Study Links Sleep Regularity to Stronger Cardiometabolic Health', 'Consistent sleep and wake schedules proved nearly as influential as total duration for blood pressure.', 'Medical Research Digest', 'Dr. E. Lindqvist', ['Cardiology', 'Sleep']],
-    ['Point-of-Care Molecular Diagnostics Cut Clinic Screening Wait Times', 'Portable rapid testing readers accelerate infectious-disease and maternal triage.', 'Meridian Health', 'Dr. S. Abebe', ['Diagnostics', 'Public Health']],
-    ['Nutritionists Highlight Whole Grains, Legumes, and Fiber Diversity for Gut Health', 'Minimally processed staples support microbiome resilience and steady glycemic response.', 'Meridian Wellness', 'H. Gebre', ['Nutrition', 'Wellness']],
-    ['Phase 3 Clinical Trial Shows Promise for Next-Generation RSV Immunization', 'Older adults demonstrated durable antibody protection across two winter seasons.', 'Clinical Monitor', 'Dr. A. Patel', ['Vaccines', 'Clinical Trials']],
-    ['Wearable ECG Algorithms Improve Early Detection of Silent Atrial Fibrillation', 'Validation studies show fewer false positives when pairing optical and single-lead sensors.', 'Digital Medicine', 'Dr. M. Chen', ['Cardiology', 'Wearables']],
-    ['Strength Training Twice Weekly Linked to Improved Insulin Sensitivity in Adults', 'Resistance protocols complement aerobic walking for long-term metabolic health.', 'Meridian Fitness', 'K. Morales', ['Exercise', 'Metabolism']],
-    ['Global Health Agencies Expand Heatwave Early-Warning Protocols for Clinics', 'Community cooling centers and hydration outreach protect vulnerable elderly populations.', 'Public Health Wire', 'Dr. F. Hassan', ['Public Health', 'Climate']],
-    ['New Targeted Biologics Reduce Severe Asthma Exacerbations in Multi-Center Study', 'Airway inflammation markers dropped sharply within eight weeks of treatment.', 'Respiratory Journal', 'Dr. R. Singh', ['Asthma', 'Biologics']],
-    ['Ophthalmologists Warn Against Prolonged Unbroken Near-Focus Screen Strain', 'The 20-20-20 visual break rule measurably reduces dry-eye symptoms in office workers.', 'Vision Care', 'Dr. L. Park', ['Vision', 'Ergonomics']],
-    ['Mental Health Clinics Integrate Structured Cognitive Behavioral Digital Tools', 'Guided clinician-assisted modules shorten waitlists for mild-to-moderate anxiety care.', 'Behavioral Health', 'Dr. N. Taylor', ['Mental Health', 'CBT']],
-    ['Updated Pediatric Hydration Guidelines Emphasize Water Over Sugary Beverages', 'School nutrition programs report lower dental caries and steadier classroom focus.', 'Pediatrics Today', 'Dr. C. Diaz', ['Pediatrics', 'Nutrition']],
-    ['AI-Assisted Radiology Triage Speeds Up Stroke CT Scan Interpretation', 'Emergency stroke teams shave critical minutes off door-to-needle thrombolysis times.', 'Neurology Brief', 'Dr. P. Keller', ['Neurology', 'Emergency']],
-    ['Vitamin D and Calcium Screening Guidance Refined for Post-Menopausal Bone Health', 'Targeted bone-density scans help clinicians personalize fracture prevention.', 'Endocrine Review', 'Dr. B. Novak', ['Bone Health', 'Preventive']],
-    ['Antibiotic Stewardship Programs Cut Hospital-Acquired Resistance Rates', 'Rapid susceptibility panels allow narrower-spectrum prescribing within hours.', 'Infectious Disease', 'Dr. T. Osei', ['Antimicrobial', 'Hospitals']],
-    ['Community Walking Groups Show Measurable Drops in Cortisol and Resting Heart Rate', 'Social outdoor exercise boosts adherence compared with solo gym routines.', 'Meridian Wellness', 'J. Miller', ['Wellness', 'Cardio']]
   ]);
 
   const techHacking = buildCategorySet(now, 'tech', [
@@ -152,7 +134,6 @@ function buildFallbackArticles(now = new Date()) {
   return [
     ...main,
     ...sports,
-    ...health,
     ...techHacking,
     ...techAi,
     ...techSoftware,

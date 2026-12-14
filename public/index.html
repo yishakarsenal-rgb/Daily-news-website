@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Daily Meridian — World, Sports, Tech, Health &amp; GitHub Top 25</title>
-  <meta name="description" content="Daily updated news covering Main Headlines, Sports, Technology (Hacking, AI Models, Software, Hardware), Health, and GitHub Top 25." />
+  <title>The Daily Meridian — World, Sports, Tech &amp; GitHub Top 50</title>
+  <meta name="description" content="Daily updated news covering Main Headlines, Sports, Technology (Hacking, AI Models, Software, Hardware), and GitHub Top 50." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -76,7 +76,7 @@
 
         <a href="#main" class="brand-title" id="brandHomeLink">
           <span class="brand-main">The Daily Meridian</span>
-          <span class="brand-sub">MAIN · SPORTS · TECH · HEALTH · GITHUB TOP 25</span>
+          <span class="brand-sub">MAIN · SPORTS · TECH · GITHUB TOP 50</span>
         </a>
 
         <div class="masthead-search">
@@ -86,7 +86,7 @@
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <input type="search" id="searchInput" placeholder="Search headlines, hacking, AI, sports, health…" autocomplete="off" />
+            <input type="search" id="searchInput" placeholder="Search headlines, hacking, AI, repos… ( / )" autocomplete="off" />
             <button type="button" class="clear-search" id="clearSearchBtn" hidden aria-label="Clear search">&times;</button>
           </div>
         </div>
@@ -132,7 +132,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <h3>The Daily Meridian</h3>
-        <p>Automated daily newsroom aggregating Main Headlines, Sports, Technology, Health, and GitHub Top 25 every day.</p>
+        <p>Automated daily newsroom aggregating Main Headlines, Sports, Technology, and GitHub Top 50 every day.</p>
       </div>
       <div class="footer-links">
         <h4>Sections</h4>
@@ -198,6 +198,12 @@
   </div>
 
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <button type="button" class="back-to-top" id="backToTopBtn" hidden aria-label="Back to top" title="Back to top">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="18 15 12 9 6 15" />
+    </svg>
+  </button>
 
   <script src="/app.js"></script>
 </body>

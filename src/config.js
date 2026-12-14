@@ -3,6 +3,7 @@ const TIMEZONE = process.env.NEWS_TIMEZONE || 'UTC';
 const REFRESH_INTERVAL_MS = Number(process.env.REFRESH_INTERVAL_MS) || 6 * 60 * 60 * 1000; // Every 6 hours + midnight rollover
 const FETCH_TIMEOUT_MS = Number(process.env.FETCH_TIMEOUT_MS) || 8000;
 const ARTICLES_PER_CATEGORY = 15;
+const GITHUB_TRENDING_LIMIT = 50;
 
 const TECH_PARTITIONS = [
   { id: 'hacking', label: 'Hacking & Cybersecurity' },
@@ -16,7 +17,7 @@ const CATEGORIES = [
     id: 'main',
     label: 'Main',
     headline: 'Top Stories & Daily Edition',
-    description: 'Curated front-page headlines across global affairs, technology, sports, and health.',
+    description: 'Curated front-page headlines across global affairs, sports, technology, and open source.',
     accent: '#b91c1c'
   },
   {
@@ -34,17 +35,10 @@ const CATEGORIES = [
     accent: '#6d28d9'
   },
   {
-    id: 'health',
-    label: 'Health',
-    headline: 'Health & Medicine',
-    description: 'Public health, clinical breakthroughs, nutrition, wellness, and medical research.',
-    accent: '#0f766e'
-  },
-  {
     id: 'github',
-    label: 'GitHub Top 25',
-    headline: 'Daily Trending Top 25 GitHub Repositories',
-    description: 'Fastest-growing open-source repositories and developer tools on GitHub today.',
+    label: 'GitHub Top 50',
+    headline: 'Daily Trending Top 50 GitHub Repositories',
+    description: 'Most-starred and fastest-growing open-source repositories and developer tools on GitHub today.',
     accent: '#0f172a'
   }
 ];
@@ -86,12 +80,7 @@ const FEED_SOURCES = {
       { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml' },
       { name: 'Wired', url: 'https://www.wired.com/feed/rss' }
     ]
-  },
-  health: [
-    { name: 'Medical News Today', url: 'https://www.medicalnewstoday.com/newsfeeds/rss/medical_news_today.xml' },
-    { name: 'NPR Health', url: 'https://feeds.npr.org/1128/rss.xml' },
-    { name: 'BBC Health', url: 'https://feeds.bbci.co.uk/news/health/rss.xml' }
-  ]
+  }
 };
 
 module.exports = {
@@ -101,6 +90,7 @@ module.exports = {
   FETCH_TIMEOUT_MS,
   ARTICLES_PER_CATEGORY,
   MAX_ARTICLES_PER_CATEGORY: ARTICLES_PER_CATEGORY,
+  GITHUB_TRENDING_LIMIT,
   TECH_PARTITIONS,
   CATEGORIES,
   FEED_SOURCES

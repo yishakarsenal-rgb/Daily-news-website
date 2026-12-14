@@ -1,4 +1,4 @@
-const { FETCH_TIMEOUT_MS } = require('./config');
+const { FETCH_TIMEOUT_MS, GITHUB_TRENDING_LIMIT } = require('./config');
 const { decodeEntities, stripHtml } = require('./rssParser');
 
 function parseCompactNumber(raw) {
@@ -14,7 +14,7 @@ function parseCompactNumber(raw) {
 }
 
 /**
- * Parse GitHub's https://github.com/trending?since=daily HTML page into up to 25 repos.
+ * Parse GitHub's https://github.com/trending?since=daily HTML page into trending repos.
  */
 function parseGithubTrendingHtml(html) {
   if (!html || typeof html !== 'string') return [];
@@ -55,7 +55,7 @@ function parseGithubTrendingHtml(html) {
       isLive: true
     });
 
-    if (repos.length >= 25) break;
+    if (repos.length >= GITHUB_TRENDING_LIMIT) break;
   }
 
   return repos;
@@ -87,10 +87,35 @@ function buildFallbackGithubTrending() {
     ['duckdb/duckdb', 'An in-process SQL OLAP database management system.', 'C++', 27800, 2200, 185],
     ['caddyserver/caddy', 'Fast and extensible multi-platform HTTP/1-2-3 web server with automatic HTTPS.', 'Go', 62400, 4200, 140],
     ['traefik/traefik', 'The Cloud Native Application Proxy.', 'Go', 53600, 5200, 125],
-    ['ruffle-rs/ruffle', 'A Flash Player emulator written in Rust.', 'Rust', 16200, 840, 110]
+    ['ruffle-rs/ruffle', 'A Flash Player emulator written in Rust.', 'Rust', 16200, 840, 110],
+    ['oven-sh/bun', 'Incredibly fast JavaScript runtime, bundler, test runner, and package manager.', 'TypeScript', 77100, 3000, 310],
+    ['honojs/hono', 'Fast, lightweight Web Standards framework for Cloudflare Workers, Bun, Deno, and Node.js.', 'TypeScript', 23400, 720, 195],
+    ['huggingface/transformers', 'State-of-the-art Machine Learning for PyTorch, TensorFlow, and JAX.', 'Python', 142000, 28500, 340],
+    ['vllm-project/vllm', 'A high-throughput and memory-efficient inference and serving engine for LLMs.', 'Python', 42800, 6400, 390],
+    ['ggml-org/llama.cpp', 'LLM inference in C/C++ with minimal setup and wide hardware support.', 'C++', 76500, 11100, 325],
+    ['browser-use/browser-use', 'Make websites accessible for AI agents.', 'Python', 41200, 4300, 540],
+    ['firecrawl/firecrawl', 'Turn entire websites into LLM-ready markdown or structured data.', 'TypeScript', 31800, 2700, 285],
+    ['slidevjs/slidev', 'Presentation slides for developers using Markdown.', 'TypeScript', 35900, 1500, 120],
+    ['tauri-apps/tauri', 'Build smaller, faster, and more secure desktop and mobile applications with web frontends.', 'Rust', 90800, 2800, 230],
+    ['neovim/neovim', 'Vim-fork focused on extensibility and usability.', 'C', 87400, 5900, 170],
+    ['astral-sh/ruff', 'An extremely fast Python linter and code formatter, written in Rust.', 'Rust', 37200, 1280, 215],
+    ['pydantic/pydantic', 'Data validation using Python type hints.', 'Python', 22900, 2000, 145],
+    ['prisma/prisma', 'Next-generation ORM for Node.js & TypeScript.', 'TypeScript', 41600, 1700, 130],
+    ['drizzle-team/drizzle-orm', 'Headless TypeScript ORM with zero dependencies.', 'TypeScript', 27100, 820, 185],
+    ['coollabsio/coolify', 'An open-source & self-hostable Heroku / Netlify / Vercel alternative.', 'TypeScript', 39400, 2300, 275],
+    ['immich-app/immich', 'High performance self-hosted photo and video management solution.', 'TypeScript', 62800, 3300, 315],
+    ['ghostfolio/ghostfolio', 'Open source wealth management software built with web technologies.', 'TypeScript', 5900, 610, 95],
+    ['gitleaks/gitleaks', 'Find secrets with Gitleaks — fast SAST secret scanning.', 'Go', 19300, 1550, 120],
+    ['projectdiscovery/nuclei', 'Fast and customizable vulnerability scanner based on simple YAML DSL.', 'Go', 22600, 2750, 160],
+    ['aquasecurity/trivy', 'Find vulnerabilities, misconfigurations, secrets, SBOM in containers and code.', 'Go', 25800, 2450, 145],
+    ['prometheus/prometheus', 'The Prometheus monitoring system and time series database.', 'Go', 57500, 9400, 115],
+    ['grafana/grafana', 'The open and composable observability and data visualization platform.', 'TypeScript', 67200, 12500, 150],
+    ['ClickHouse/ClickHouse', 'Real-time analytics DBMS for high-throughput SQL queries.', 'C++', 39800, 7100, 165],
+    ['qdrant/qdrant', 'High-performance, massive-scale Vector Database and Vector Search Engine.', 'Rust', 22900, 1550, 175],
+    ['modelcontextprotocol/servers', 'Official reference implementations for Model Context Protocol (MCP) servers.', 'TypeScript', 34500, 3900, 480]
   ];
 
-  return curated.map(([fullName, description, language, stars, forks, starsToday], idx) => {
+  return curated.slice(0, GITHUB_TRENDING_LIMIT).map(([fullName, description, language, stars, forks, starsToday], idx) => {
     const [owner, name] = fullName.split('/');
     return {
       rank: idx + 1,
@@ -108,12 +133,31 @@ function buildFallbackGithubTrending() {
   });
 }
 
-async function fetchGithubTrending({ fetchImpl = globalThis.fetch, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
-  if (typeof fetchImpl !== 'function') {
-    return { mode: 'curated-fallback', repos: buildFallbackGithubTrending() };
+function mergeUniqueRepos(primaryRepos, secondaryRepos, limit = GITHUB_TRENDING_LIMIT) {
+  const seen = new Set();
+  const merged = [];
+
+  for (const repo of [...primaryRepos, ...secondaryRepos]) {
+    const key = (repo.fullName || '').toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push({ ...repo, rank: merged.length + 1 });
+    if (merged.length >= limit) break;
   }
 
-  // 1. Primary: GitHub Daily Trending HTML
+  return merged;
+}
+
+async function fetchGithubTrending({ fetchImpl = globalThis.fetch, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
+  const fallback = buildFallbackGithubTrending();
+  if (typeof fetchImpl !== 'function') {
+    return { mode: 'curated-fallback', repos: fallback };
+  }
+
+  let liveTrending = [];
+  let liveSearch = [];
+
+  // 1. Primary: GitHub Daily Trending HTML (25 repos)
   try {
     const res = await fetchImpl('https://github.com/trending?since=daily', {
       headers: {
@@ -124,31 +168,28 @@ async function fetchGithubTrending({ fetchImpl = globalThis.fetch, timeoutMs = F
     });
     if (res.ok) {
       const html = await res.text();
-      const parsed = parseGithubTrendingHtml(html);
-      if (parsed.length >= 10) {
-        return { mode: 'live-trending', repos: parsed.slice(0, 25) };
-      }
+      liveTrending = parseGithubTrendingHtml(html);
     }
   } catch {
-    // Fall through to GitHub Search API
+    // Continue to Search API
   }
 
-  // 2. Secondary: GitHub REST Search API (most-starred recently pushed repos)
-  try {
-    const weekAgo = new Date(Date.now() - 7 * 86400 * 1000).toISOString().slice(0, 10);
-    const apiUrl = `https://api.github.com/search/repositories?q=stars:>500+pushed:>=${weekAgo}&sort=stars&order=desc&per_page=25`;
-    const res = await fetchImpl(apiUrl, {
-      headers: {
-        'User-Agent': 'MeridianDailyNewsBot/1.0',
-        Accept: 'application/vnd.github+json'
-      },
-      signal: AbortSignal.timeout(timeoutMs)
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const items = Array.isArray(data?.items) ? data.items : [];
-      if (items.length >= 10) {
-        const repos = items.slice(0, 25).map((repo, idx) => ({
+  // 2. Secondary: GitHub REST Search API (up to 50 recently pushed top-starred repos)
+  if (liveTrending.length < GITHUB_TRENDING_LIMIT) {
+    try {
+      const weekAgo = new Date(Date.now() - 7 * 86400 * 1000).toISOString().slice(0, 10);
+      const apiUrl = `https://api.github.com/search/repositories?q=stars:>500+pushed:>=${weekAgo}&sort=stars&order=desc&per_page=${GITHUB_TRENDING_LIMIT}`;
+      const res = await fetchImpl(apiUrl, {
+        headers: {
+          'User-Agent': 'MeridianDailyNewsBot/1.0',
+          Accept: 'application/vnd.github+json'
+        },
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const items = Array.isArray(data?.items) ? data.items : [];
+        liveSearch = items.slice(0, GITHUB_TRENDING_LIMIT).map((repo, idx) => ({
           rank: idx + 1,
           fullName: repo.full_name,
           owner: repo.owner?.login || repo.full_name.split('/')[0],
@@ -161,14 +202,23 @@ async function fetchGithubTrending({ fetchImpl = globalThis.fetch, timeoutMs = F
           starsToday: 0,
           isLive: true
         }));
-        return { mode: 'live-search', repos };
       }
+    } catch {
+      // Fall through to merge with curated fallback
     }
-  } catch {
-    // Fall through to curated fallback
   }
 
-  return { mode: 'curated-fallback', repos: buildFallbackGithubTrending() };
+  if (liveTrending.length > 0) {
+    const combined = mergeUniqueRepos(liveTrending, [...liveSearch, ...fallback], GITHUB_TRENDING_LIMIT);
+    return { mode: 'live-trending', repos: combined };
+  }
+
+  if (liveSearch.length > 0) {
+    const combined = mergeUniqueRepos(liveSearch, fallback, GITHUB_TRENDING_LIMIT);
+    return { mode: 'live-search', repos: combined };
+  }
+
+  return { mode: 'curated-fallback', repos: fallback };
 }
 
 module.exports = {

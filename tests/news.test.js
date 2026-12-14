@@ -97,8 +97,9 @@ test('NewsService refreshes all categories with 15 articles each, 15 per Tech pa
   assert.equal(state.editionDate, getEditionDate(new Date(), service.timeZone));
   assert.equal(state.mode, 'live-hybrid');
   assert.equal(state.categories.ethiopia, undefined);
+  assert.equal(state.categories.health, undefined);
 
-  for (const cat of ['main', 'sports', 'health']) {
+  for (const cat of ['main', 'sports']) {
     assert.ok(Array.isArray(state.categories[cat]));
     assert.equal(state.categories[cat].length, 15, `Expected 15 articles for ${cat}`);
   }
@@ -144,9 +145,9 @@ test('HTTP server serves /api/health, /api/news, /api/refresh, and static fronte
     assert.equal(newsRes.status, 200);
     const newsJson = await newsRes.json();
     assert.equal(newsJson.articles.length, 15);
-    assert.equal(newsJson.meta.categories.length, 5);
+    assert.equal(newsJson.meta.categories.length, 4);
     assert.equal(newsJson.meta.techPartitions.length, 4);
-    assert.equal(newsJson.githubTrending.length, 25);
+    assert.equal(newsJson.githubTrending.length, 50);
 
     const refreshRes = await fetch(`${baseUrl}/api/refresh`, { method: 'POST' });
     assert.equal(refreshRes.status, 200);
@@ -209,7 +210,7 @@ test('Vercel serverless handlers serve /api/health, /api/news, and /api/refresh 
   }
 });
 
-test('parseGithubTrendingHtml parses trending repo rows and fallback returns 25 repos', () => {
+test('parseGithubTrendingHtml parses trending repo rows and fallback returns 50 repos', () => {
   const sampleHtml = `
     <article class="Box-row">
       <h2 class="h3 lh-condensed">
@@ -233,9 +234,9 @@ test('parseGithubTrendingHtml parses trending repo rows and fallback returns 25 
   assert.equal(parsed[0].starsToday, 410);
 
   const fallback = buildFallbackGithubTrending();
-  assert.equal(fallback.length, 25);
+  assert.equal(fallback.length, 50);
   assert.equal(fallback[0].rank, 1);
-  assert.equal(fallback[24].rank, 25);
+  assert.equal(fallback[49].rank, 50);
 });
 
 test('server.js default export is a callable Node (req, res) handler for Vercel', async () => {

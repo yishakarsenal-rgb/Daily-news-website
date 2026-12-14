@@ -115,7 +115,14 @@ class NewsService {
     try {
       const raw = await fs.readFile(this.cacheFile, 'utf8');
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.categories && !parsed.categories.ethiopia) {
+      if (
+        parsed &&
+        parsed.categories &&
+        !parsed.categories.ethiopia &&
+        !parsed.categories.health &&
+        Array.isArray(parsed.githubTrending) &&
+        parsed.githubTrending.length >= 50
+      ) {
         this.state = parsed;
       }
     } catch {
@@ -189,7 +196,7 @@ class NewsService {
     const fallbackPool = buildFallbackArticles(now);
 
     const feedTasks = [];
-    for (const catId of ['main', 'sports', 'health']) {
+    for (const catId of ['main', 'sports']) {
       for (const source of FEED_SOURCES[catId] || []) {
         feedTasks.push(this.fetchSingleSource(catId, source));
       }
@@ -215,8 +222,7 @@ class NewsService {
     const byCategory = {
       main: [],
       sports: [],
-      tech: [],
-      health: []
+      tech: []
     };
 
     const techByPartition = {};
@@ -233,8 +239,8 @@ class NewsService {
       }
     }
 
-    // Guarantee 15 articles each for sports, health, and main
-    for (const catId of ['sports', 'health', 'main']) {
+    // Guarantee 15 articles each for sports and main
+    for (const catId of ['sports', 'main']) {
       const liveUnique = deduplicateAndSort(byCategory[catId], ARTICLES_PER_CATEGORY);
       const fallbackForCat = fallbackPool.filter((item) => item.category === catId);
       byCategory[catId] = deduplicateAndSort(
@@ -259,12 +265,11 @@ class NewsService {
     }
     byCategory.tech = deduplicateAndSort(allTechArticles, TECH_PARTITIONS.length * ARTICLES_PER_CATEGORY);
 
-    // Blend top highlights from sports, tech, and health into Main while keeping 15 total
+    // Blend top highlights from sports and tech into Main while keeping 15 total
     const crossCategoryHighlights = [
-      ...(byCategory.sports || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'sports' })),
+      ...(byCategory.sports || []).slice(0, 3).map((item) => ({ ...item, originCategory: 'sports' })),
       ...(techByPartition.ai || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'tech' })),
-      ...(techByPartition.hacking || []).slice(0, 1).map((item) => ({ ...item, originCategory: 'tech' })),
-      ...(byCategory.health || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'health' }))
+      ...(techByPartition.hacking || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'tech' }))
     ];
 
     const mainDedicated = (byCategory.main || []).map((item) => ({

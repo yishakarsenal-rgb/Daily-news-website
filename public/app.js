@@ -6,7 +6,6 @@
     main: "#b91c1c",
     sports: "#1d4ed8",
     tech: "#6d28d9",
-    health: "#0f766e",
     github: "#0f172a",
   };
 
@@ -14,8 +13,7 @@
     main: "Main",
     sports: "Sports",
     tech: "Tech",
-    health: "Health",
-    github: "GitHub Top 25",
+    github: "GitHub Top 50",
   };
 
   const LANG_COLORS = {
@@ -34,6 +32,7 @@
     activeCategory: "main",
     activeTechPartition: "all",
     activeGithubLang: "All",
+    activeGithubSort: "rank",
     searchQuery: "",
     savedArticles: loadSavedArticles(),
     activeModalArticle: null,
@@ -78,6 +77,7 @@
     closeSourcesModal: document.getElementById("closeSourcesModal"),
     sourcesBody: document.getElementById("sourcesBody"),
     toast: document.getElementById("toast"),
+    backToTopBtn: document.getElementById("backToTopBtn"),
   };
 
   function loadSavedArticles() {
@@ -167,7 +167,6 @@
       main: ["#7f1d1d", "#dc2626", "#fca5a5"],
       sports: ["#1e3a8a", "#2563eb", "#93c5fd"],
       tech: ["#4c1d95", "#7c3aed", "#c4b5fd"],
-      health: ["#134e4a", "#0d9488", "#99f6e4"],
     };
     const [c1, c2, c3] = palettes[cat] || palettes.main;
     const label = escapeHtml(CATEGORY_LABELS[cat] || "News");
@@ -266,8 +265,8 @@
 
   function renderTicker() {
     const allCats = state.edition?.categories || {};
-    const items = ["main", "sports", "tech", "health"].flatMap((catId) =>
-      (allCats[catId] || []).slice(0, 2),
+    const items = ["main", "sports", "tech"].flatMap((catId) =>
+      (allCats[catId] || []).slice(0, 3),
     );
 
     if (items.length === 0) return;
@@ -396,7 +395,7 @@
     `
       : "";
 
-    const spotlightSections = ["sports", "tech", "health"]
+    const spotlightSections = ["sports", "tech"]
       .map((catId) => {
         const catInfo = state.edition.meta.categories.find(
           (c) => c.id === catId,
@@ -426,10 +425,10 @@
       <section>
         <div class="section-header" style="border-bottom-color:#0f172a">
           <div>
-            <h2>GitHub Daily Top 25</h2>
+            <h2>GitHub Daily Top 50</h2>
             <p class="section-desc">Fastest-growing open-source repositories trending on GitHub today</p>
           </div>
-          <button type="button" class="view-all-btn" data-category="github">View all 25 Repos &rarr;</button>
+          <button type="button" class="view-all-btn" data-category="github">View all 50 Repos &rarr;</button>
         </div>
         <div class="github-grid">
           ${githubTop4.map(renderRepoCard).join("")}
@@ -486,36 +485,54 @@
         ? "Live GitHub Daily Trending"
         : state.edition.githubTrendingMode === "live-search"
           ? "Live GitHub Top Active"
-          : "Curated Top 25";
+          : "Curated Top 50";
 
     const languages = [
       "All",
       ...new Set(repos.map((r) => r.language).filter(Boolean)),
     ];
-    const filtered =
+    let filtered =
       state.activeGithubLang === "All"
-        ? repos
+        ? [...repos]
         : repos.filter((r) => r.language === state.activeGithubLang);
+
+    if (state.activeGithubSort === "stars") {
+      filtered.sort((a, b) => (b.stars || 0) - (a.stars || 0));
+    } else if (state.activeGithubSort === "today") {
+      filtered.sort(
+        (a, b) => (b.starsToday || 0) - (a.starsToday || 0) || a.rank - b.rank,
+      );
+    } else {
+      filtered.sort((a, b) => a.rank - b.rank);
+    }
 
     const banner = `
       <section class="category-banner" style="--cat-accent:#0f172a">
         <div>
-          <h1>${escapeHtml(catInfo?.headline || "Daily Trending Top 25 GitHub Repositories")}</h1>
+          <h1>${escapeHtml(catInfo?.headline || "Daily Trending Top 50 GitHub Repositories")}</h1>
           <p>${escapeHtml(catInfo?.description || "")}</p>
         </div>
         <div class="banner-stats">
-          <span class="stat-chip">${repos.length} Repositories</span>
+          <span class="stat-chip">${filtered.length} of ${repos.length} Repositories</span>
           <span class="stat-chip">${escapeHtml(modeLabel)}</span>
         </div>
       </section>
-      <div class="github-filter-bar" role="group" aria-label="Filter repositories by language">
-        ${languages
-          .map(
-            (lang) => `
-          <button type="button" class="lang-filter-btn ${state.activeGithubLang === lang ? "active" : ""}" data-gh-lang="${escapeHtml(lang)}">${escapeHtml(lang)}</button>
-        `,
-          )
-          .join("")}
+      <div class="github-controls-row">
+        <div class="github-filter-bar" role="group" aria-label="Filter repositories by language">
+          ${languages
+            .map(
+              (lang) => `
+            <button type="button" class="lang-filter-btn ${state.activeGithubLang === lang ? "active" : ""}" data-gh-lang="${escapeHtml(lang)}">${escapeHtml(lang)}</button>
+          `,
+            )
+            .join("")}
+        </div>
+        <label class="sr-only" for="githubSortSelect">Sort repositories</label>
+        <select id="githubSortSelect" class="sort-select" aria-label="Sort repositories">
+          <option value="rank" ${state.activeGithubSort === "rank" ? "selected" : ""}>Sort: Trending Rank (#1–50)</option>
+          <option value="stars" ${state.activeGithubSort === "stars" ? "selected" : ""}>Sort: Most Stars</option>
+          <option value="today" ${state.activeGithubSort === "today" ? "selected" : ""}>Sort: Stars Today</option>
+        </select>
       </div>
     `;
 
@@ -984,9 +1001,46 @@
       },
     );
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModals();
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "githubSortSelect") {
+        state.activeGithubSort = e.target.value;
+        renderActiveView();
+      }
     });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModals();
+        return;
+      }
+      const isInputFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(
+        document.activeElement?.tagName,
+      );
+      if (
+        (e.key === "/" && !isInputFocused) ||
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")
+      ) {
+        e.preventDefault();
+        els.searchInput.focus();
+        els.searchInput.select();
+      }
+    });
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (els.backToTopBtn) {
+          els.backToTopBtn.hidden = window.scrollY < 420;
+        }
+      },
+      { passive: true },
+    );
+
+    if (els.backToTopBtn) {
+      els.backToTopBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
 
     window.addEventListener("hashchange", () => {
       const cat = window.location.hash.replace("#", "").trim();
