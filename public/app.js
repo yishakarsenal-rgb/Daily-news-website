@@ -284,7 +284,6 @@
       })
       .join("");
 
-    // Duplicate once for seamless loop
     els.tickerTrack.innerHTML = tickerHtml + tickerHtml;
   }
 
