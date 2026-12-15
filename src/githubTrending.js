@@ -573,9 +573,7 @@ async function fetchGithubTrending({
           isLive: true,
         }));
       }
-    } catch {
-      // Fall through to merge with curated fallback
-    }
+    } catch {}
   }
 
   if (liveTrending.length > 0) {
