@@ -1,7 +1,7 @@
 const PORT = Number(process.env.PORT) || 3000;
 const TIMEZONE = process.env.NEWS_TIMEZONE || "UTC";
 const REFRESH_INTERVAL_MS =
-  Number(process.env.REFRESH_INTERVAL_MS) || 6 * 60 * 60 * 1000; // Every 6 hours + midnight rollover
+  Number(process.env.REFRESH_INTERVAL_MS) || 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = Number(process.env.FETCH_TIMEOUT_MS) || 8000;
 const ARTICLES_PER_CATEGORY = 15;
 const GITHUB_TRENDING_LIMIT = 50;
