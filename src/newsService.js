@@ -292,7 +292,6 @@ class NewsService {
       );
     }
 
-    // Guarantee 15 articles for EACH Tech partition (hacking, ai, software, hardware)
     const allTechArticles = [];
     for (const part of TECH_PARTITIONS) {
       const liveUnique = deduplicateAndSort(
