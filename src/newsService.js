@@ -313,7 +313,6 @@ class NewsService {
       TECH_PARTITIONS.length * ARTICLES_PER_CATEGORY,
     );
 
-    // Blend top highlights from sports and tech into Main while keeping 15 total
     const crossCategoryHighlights = [
       ...(byCategory.sports || [])
         .slice(0, 3)
