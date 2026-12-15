@@ -143,9 +143,6 @@ function createArticleId(category, title, link) {
     .slice(0, 12);
 }
 
-/**
- * Parse RSS 2.0 or Atom XML into normalized article objects.
- */
 function parseFeedXml(xmlText, { category, sourceName, keywordFilter } = {}) {
   if (!xmlText || typeof xmlText !== "string") return [];
 
