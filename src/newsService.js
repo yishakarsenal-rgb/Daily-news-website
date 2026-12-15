@@ -1,6 +1,6 @@
-const fs = require('node:fs/promises');
-const os = require('node:os');
-const path = require('node:path');
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
 const {
   ARTICLES_PER_CATEGORY,
   CATEGORIES,
@@ -8,32 +8,35 @@ const {
   FETCH_TIMEOUT_MS,
   REFRESH_INTERVAL_MS,
   TECH_PARTITIONS,
-  TIMEZONE
-} = require('./config');
-const { parseFeedXml } = require('./rssParser');
-const { buildFallbackArticles } = require('./seedData');
-const { fetchGithubTrending, buildFallbackGithubTrending } = require('./githubTrending');
+  TIMEZONE,
+} = require("./config");
+const { parseFeedXml } = require("./rssParser");
+const { buildFallbackArticles } = require("./seedData");
+const {
+  fetchGithubTrending,
+  buildFallbackGithubTrending,
+} = require("./githubTrending");
 
 function resolveDefaultCacheFile() {
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    return path.join(os.tmpdir(), 'meridian-news-cache.json');
+    return path.join(os.tmpdir(), "meridian-news-cache.json");
   }
-  return path.join(__dirname, '..', 'data', 'news-cache.json');
+  return path.join(__dirname, "..", "data", "news-cache.json");
 }
 
 function getEditionDate(date = new Date(), timeZone = TIMEZONE) {
-  return new Intl.DateTimeFormat('en-CA', {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   }).format(date);
 }
 
 function normalizeTitleKey(title) {
-  return (title || '')
+  return (title || "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
@@ -41,7 +44,8 @@ function deduplicateAndSort(articles, limit = ARTICLES_PER_CATEGORY) {
   const seenTitles = new Set();
   const seenUrls = new Set();
   const sorted = [...articles].sort(
-    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    (a, b) =>
+      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
   );
 
   const unique = [];
@@ -72,7 +76,7 @@ class NewsService {
     await this.loadFromDisk();
     const today = getEditionDate(new Date(), this.timeZone);
     if (!this.state || this.state.editionDate !== today) {
-      await this.refreshAll({ reason: 'startup-daily-edition' });
+      await this.refreshAll({ reason: "startup-daily-edition" });
     }
     return this.state;
   }
@@ -83,14 +87,14 @@ class NewsService {
     this.schedulerTimer = setInterval(async () => {
       try {
         if (this.needsRefresh()) {
-          await this.refreshAll({ reason: 'scheduled-daily-update' });
+          await this.refreshAll({ reason: "scheduled-daily-update" });
         }
       } catch (err) {
-        console.error('[NewsScheduler] Refresh error:', err.message);
+        console.error("[NewsScheduler] Refresh error:", err.message);
       }
     }, checkMs);
 
-    if (typeof this.schedulerTimer.unref === 'function') {
+    if (typeof this.schedulerTimer.unref === "function") {
       this.schedulerTimer.unref();
     }
   }
@@ -113,7 +117,7 @@ class NewsService {
 
   async loadFromDisk() {
     try {
-      const raw = await fs.readFile(this.cacheFile, 'utf8');
+      const raw = await fs.readFile(this.cacheFile, "utf8");
       const parsed = JSON.parse(raw);
       if (
         parsed &&
@@ -133,38 +137,66 @@ class NewsService {
   async saveToDisk(state) {
     try {
       await fs.mkdir(path.dirname(this.cacheFile), { recursive: true });
-      await fs.writeFile(this.cacheFile, JSON.stringify(state, null, 2), 'utf8');
+      await fs.writeFile(
+        this.cacheFile,
+        JSON.stringify(state, null, 2),
+        "utf8",
+      );
     } catch (err) {
-      console.warn('[NewsService] Cache write skipped:', err.message);
+      console.warn("[NewsService] Cache write skipped:", err.message);
     }
   }
 
   async fetchSingleSource(category, source, extra = {}) {
-    if (typeof this.fetchImpl !== 'function') {
-      return { source: source.name, category, ...extra, ok: false, count: 0, error: 'Fetch unavailable', articles: [] };
+    if (typeof this.fetchImpl !== "function") {
+      return {
+        source: source.name,
+        category,
+        ...extra,
+        ok: false,
+        count: 0,
+        error: "Fetch unavailable",
+        articles: [],
+      };
     }
 
     try {
       const response = await this.fetchImpl(source.url, {
         headers: {
-          'User-Agent': 'MeridianDailyNewsBot/1.0 (+https://localhost)',
-          Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8'
+          "User-Agent": "MeridianDailyNewsBot/1.0 (+https://localhost)",
+          Accept:
+            "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
         },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
 
       if (!response.ok) {
-        return { source: source.name, category, ...extra, ok: false, count: 0, error: `HTTP ${response.status}`, articles: [] };
+        return {
+          source: source.name,
+          category,
+          ...extra,
+          ok: false,
+          count: 0,
+          error: `HTTP ${response.status}`,
+          articles: [],
+        };
       }
 
       const xml = await response.text();
       const articles = parseFeedXml(xml, {
         category,
         sourceName: source.name,
-        keywordFilter: source.keywordFilter
+        keywordFilter: source.keywordFilter,
       }).map((item) => ({ ...item, ...extra }));
 
-      return { source: source.name, category, ...extra, ok: true, count: articles.length, articles };
+      return {
+        source: source.name,
+        category,
+        ...extra,
+        ok: true,
+        count: articles.length,
+        articles,
+      };
     } catch (err) {
       return {
         source: source.name,
@@ -172,13 +204,16 @@ class NewsService {
         ...extra,
         ok: false,
         count: 0,
-        error: err.name === 'TimeoutError' ? 'Request timed out' : (err.message || 'Network error'),
-        articles: []
+        error:
+          err.name === "TimeoutError"
+            ? "Request timed out"
+            : err.message || "Network error",
+        articles: [],
       };
     }
   }
 
-  async refreshAll({ reason = 'manual' } = {}) {
+  async refreshAll({ reason = "manual" } = {}) {
     if (this.activeRefresh) {
       return this.activeRefresh;
     }
@@ -196,7 +231,7 @@ class NewsService {
     const fallbackPool = buildFallbackArticles(now);
 
     const feedTasks = [];
-    for (const catId of ['main', 'sports']) {
+    for (const catId of ["main", "sports"]) {
       for (const source of FEED_SOURCES[catId] || []) {
         feedTasks.push(this.fetchSingleSource(catId, source));
       }
@@ -206,23 +241,23 @@ class NewsService {
       const sources = FEED_SOURCES.tech?.[part.id] || [];
       for (const source of sources) {
         feedTasks.push(
-          this.fetchSingleSource('tech', source, {
+          this.fetchSingleSource("tech", source, {
             techPartition: part.id,
-            techPartitionLabel: part.label
-          })
+            techPartitionLabel: part.label,
+          }),
         );
       }
     }
 
     const [feedResults, githubResult] = await Promise.all([
       Promise.all(feedTasks),
-      fetchGithubTrending({ fetchImpl: this.fetchImpl })
+      fetchGithubTrending({ fetchImpl: this.fetchImpl }),
     ]);
 
     const byCategory = {
       main: [],
       sports: [],
-      tech: []
+      tech: [],
     };
 
     const techByPartition = {};
@@ -232,58 +267,84 @@ class NewsService {
 
     for (const result of feedResults) {
       if (!result.ok || result.articles.length === 0) continue;
-      if (result.category === 'tech' && result.techPartition && techByPartition[result.techPartition]) {
+      if (
+        result.category === "tech" &&
+        result.techPartition &&
+        techByPartition[result.techPartition]
+      ) {
         techByPartition[result.techPartition].push(...result.articles);
       } else if (byCategory[result.category]) {
         byCategory[result.category].push(...result.articles);
       }
     }
 
-    // Guarantee 15 articles each for sports and main
-    for (const catId of ['sports', 'main']) {
-      const liveUnique = deduplicateAndSort(byCategory[catId], ARTICLES_PER_CATEGORY);
-      const fallbackForCat = fallbackPool.filter((item) => item.category === catId);
+    for (const catId of ["sports", "main"]) {
+      const liveUnique = deduplicateAndSort(
+        byCategory[catId],
+        ARTICLES_PER_CATEGORY,
+      );
+      const fallbackForCat = fallbackPool.filter(
+        (item) => item.category === catId,
+      );
       byCategory[catId] = deduplicateAndSort(
         [...liveUnique, ...fallbackForCat],
-        ARTICLES_PER_CATEGORY
+        ARTICLES_PER_CATEGORY,
       );
     }
 
     // Guarantee 15 articles for EACH Tech partition (hacking, ai, software, hardware)
     const allTechArticles = [];
     for (const part of TECH_PARTITIONS) {
-      const liveUnique = deduplicateAndSort(techByPartition[part.id], ARTICLES_PER_CATEGORY);
+      const liveUnique = deduplicateAndSort(
+        techByPartition[part.id],
+        ARTICLES_PER_CATEGORY,
+      );
       const fallbackForPart = fallbackPool.filter(
-        (item) => item.category === 'tech' && item.techPartition === part.id
+        (item) => item.category === "tech" && item.techPartition === part.id,
       );
       const combinedPart = deduplicateAndSort(
         [...liveUnique, ...fallbackForPart],
-        ARTICLES_PER_CATEGORY
+        ARTICLES_PER_CATEGORY,
       );
       techByPartition[part.id] = combinedPart;
       allTechArticles.push(...combinedPart);
     }
-    byCategory.tech = deduplicateAndSort(allTechArticles, TECH_PARTITIONS.length * ARTICLES_PER_CATEGORY);
+    byCategory.tech = deduplicateAndSort(
+      allTechArticles,
+      TECH_PARTITIONS.length * ARTICLES_PER_CATEGORY,
+    );
 
     // Blend top highlights from sports and tech into Main while keeping 15 total
     const crossCategoryHighlights = [
-      ...(byCategory.sports || []).slice(0, 3).map((item) => ({ ...item, originCategory: 'sports' })),
-      ...(techByPartition.ai || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'tech' })),
-      ...(techByPartition.hacking || []).slice(0, 2).map((item) => ({ ...item, originCategory: 'tech' }))
+      ...(byCategory.sports || [])
+        .slice(0, 3)
+        .map((item) => ({ ...item, originCategory: "sports" })),
+      ...(techByPartition.ai || [])
+        .slice(0, 2)
+        .map((item) => ({ ...item, originCategory: "tech" })),
+      ...(techByPartition.hacking || [])
+        .slice(0, 2)
+        .map((item) => ({ ...item, originCategory: "tech" })),
     ];
 
     const mainDedicated = (byCategory.main || []).map((item) => ({
       ...item,
-      originCategory: item.originCategory || 'main'
+      originCategory: item.originCategory || "main",
     }));
 
     byCategory.main = deduplicateAndSort(
-      [...mainDedicated.slice(0, 8), ...crossCategoryHighlights, ...mainDedicated.slice(8)],
-      ARTICLES_PER_CATEGORY
+      [
+        ...mainDedicated.slice(0, 8),
+        ...crossCategoryHighlights,
+        ...mainDedicated.slice(8),
+      ],
+      ARTICLES_PER_CATEGORY,
     );
 
     const feedReport = feedResults.map(({ articles, ...summary }) => summary);
-    const liveFeedSuccesses = feedReport.filter((f) => f.ok && f.count > 0).length;
+    const liveFeedSuccesses = feedReport.filter(
+      (f) => f.ok && f.count > 0,
+    ).length;
     const totalLiveArticles = Object.values(byCategory)
       .flat()
       .filter((a) => a.isLive).length;
@@ -293,18 +354,20 @@ class NewsService {
       timeZone: this.timeZone,
       updatedAt: now.toISOString(),
       reason,
-      nextScheduledRefreshAt: new Date(now.getTime() + this.refreshIntervalMs).toISOString(),
-      mode: liveFeedSuccesses > 0 ? 'live-hybrid' : 'curated-fallback',
+      nextScheduledRefreshAt: new Date(
+        now.getTime() + this.refreshIntervalMs,
+      ).toISOString(),
+      mode: liveFeedSuccesses > 0 ? "live-hybrid" : "curated-fallback",
       stats: {
         feedsAttempted: feedReport.length,
         feedsSucceeded: liveFeedSuccesses,
-        totalLiveArticles
+        totalLiveArticles,
       },
       feeds: feedReport,
       categories: byCategory,
       techPartitions: techByPartition,
       githubTrending: githubResult.repos,
-      githubTrendingMode: githubResult.mode
+      githubTrendingMode: githubResult.mode,
     };
 
     this.state = nextState;
@@ -312,30 +375,37 @@ class NewsService {
     return nextState;
   }
 
-  getEdition({ category = 'all', partition = '', query = '', limit = 120 } = {}) {
+  getEdition({
+    category = "all",
+    partition = "",
+    query = "",
+    limit = 120,
+  } = {}) {
     const state = this.state || {
       editionDate: getEditionDate(new Date(), this.timeZone),
       timeZone: this.timeZone,
       updatedAt: new Date().toISOString(),
-      mode: 'curated-fallback',
+      mode: "curated-fallback",
       stats: { feedsAttempted: 0, feedsSucceeded: 0, totalLiveArticles: 0 },
       feeds: [],
       categories: {},
       techPartitions: {},
       githubTrending: buildFallbackGithubTrending(),
-      githubTrendingMode: 'curated-fallback'
+      githubTrendingMode: "curated-fallback",
     };
 
     const normalizedQuery = query.trim().toLowerCase();
-    const validIds = new Set(CATEGORIES.filter((c) => c.id !== 'github').map((c) => c.id));
+    const validIds = new Set(
+      CATEGORIES.filter((c) => c.id !== "github").map((c) => c.id),
+    );
 
     let items = [];
-    if (category === 'tech' && partition && state.techPartitions?.[partition]) {
+    if (category === "tech" && partition && state.techPartitions?.[partition]) {
       items = state.techPartitions[partition];
-    } else if (category === 'all' || !validIds.has(category)) {
+    } else if (category === "all" || !validIds.has(category)) {
       const allMap = new Map();
       for (const cat of CATEGORIES) {
-        if (cat.id === 'github') continue;
+        if (cat.id === "github") continue;
         for (const article of state.categories[cat.id] || []) {
           if (!allMap.has(article.id)) {
             allMap.set(article.id, article);
@@ -343,7 +413,8 @@ class NewsService {
         }
       }
       items = [...allMap.values()].sort(
-        (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+        (a, b) =>
+          new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
       );
     } else {
       items = state.categories[category] || [];
@@ -351,7 +422,8 @@ class NewsService {
 
     if (normalizedQuery) {
       items = items.filter((item) => {
-        const hay = `${item.title} ${item.summary} ${item.source} ${item.techPartitionLabel || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
+        const hay =
+          `${item.title} ${item.summary} ${item.source} ${item.techPartitionLabel || ""} ${(item.tags || []).join(" ")}`.toLowerCase();
         return hay.includes(normalizedQuery);
       });
     }
@@ -366,19 +438,19 @@ class NewsService {
         mode: state.mode,
         stats: state.stats,
         categories: CATEGORIES,
-        techPartitions: TECH_PARTITIONS
+        techPartitions: TECH_PARTITIONS,
       },
       articles: items.slice(0, boundedLimit),
       categories: state.categories,
       techPartitions: state.techPartitions || {},
       githubTrending: state.githubTrending || buildFallbackGithubTrending(),
-      githubTrendingMode: state.githubTrendingMode || 'curated-fallback',
-      feeds: state.feeds
+      githubTrendingMode: state.githubTrendingMode || "curated-fallback",
+      feeds: state.feeds,
     };
   }
 }
 
 module.exports = {
   NewsService,
-  getEditionDate
+  getEditionDate,
 };
