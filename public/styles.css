@@ -82,7 +82,7 @@ select:focus-visible {
   margin-inline: auto;
 }
 
-/* Header & Utility Bar */
+
 .site-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
