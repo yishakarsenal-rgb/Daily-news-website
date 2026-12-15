@@ -541,9 +541,7 @@ async function fetchGithubTrending({
       const html = await res.text();
       liveTrending = parseGithubTrendingHtml(html);
     }
-  } catch {
-    // Continue to Search API
-  }
+  } catch {}
 
   // 2. Secondary: GitHub REST Search API (up to 50 recently pushed top-starred repos)
   if (liveTrending.length < GITHUB_TRENDING_LIMIT) {
