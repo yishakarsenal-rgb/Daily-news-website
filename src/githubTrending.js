@@ -529,7 +529,6 @@ async function fetchGithubTrending({
   let liveTrending = [];
   let liveSearch = [];
 
-  // 1. Primary: GitHub Daily Trending HTML (25 repos)
   try {
     const res = await fetchImpl("https://github.com/trending?since=daily", {
       headers: {
