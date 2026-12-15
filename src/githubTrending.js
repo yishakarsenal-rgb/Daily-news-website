@@ -543,7 +543,6 @@ async function fetchGithubTrending({
     }
   } catch {}
 
-  // 2. Secondary: GitHub REST Search API (up to 50 recently pushed top-starred repos)
   if (liveTrending.length < GITHUB_TRENDING_LIMIT) {
     try {
       const weekAgo = new Date(Date.now() - 7 * 86400 * 1000)
